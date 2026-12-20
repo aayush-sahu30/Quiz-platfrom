@@ -1,4 +1,4 @@
-1. System architecture
+##1. System architecture
 flowchart LR
     subgraph Users["Users"]
         ST["Student browser<br/>React app, client-side timer"]
