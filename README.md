@@ -8,7 +8,7 @@ Works in both **bash** and **fish**. Where they differ, both versions are shown.
 
 ---
 
-## 1. Quick cheat sheet (the daily routine)
+## 1. Quick run 
 
 You need **three terminals** while developing. Replace the path with wherever your project folder is, for example `~/Downloads/quiz-platform`.
 
