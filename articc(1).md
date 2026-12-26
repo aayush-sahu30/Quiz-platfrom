@@ -95,7 +95,7 @@ sequenceDiagram
     autonumber
 
     participant S1 as Original Student Device
-    participant X as Classmate / Attacker
+    participant X as Classmate or Attacker
     participant S2 as Replacement Device
     participant B as Backend
     participant D as Database
@@ -103,22 +103,22 @@ sequenceDiagram
 
     Note over S1,D: First device registration
 
-    S1->>B: POST /api/join (room code, name, roll_no)
+    S1->>B: POST /api/join with room code, name and roll_no
     B->>D: Create participant and generate random join_secret
     D-->>B: Return participant and join_secret
-    B-->>S1: Return signed token + join_secret
+    B-->>S1: Return signed token and join_secret
     Note over S1: Store join_secret in localStorage
 
     Note over X,D: Unauthorized device attempts registration
 
-    X->>B: POST /api/join (same roll_no, no secret)
+    X->>B: POST /api/join with same roll_no and no secret
     B->>D: Look up existing participant and join_secret
-    D-->>B: Existing secret found; supplied secret does not match
+    D-->>B: Existing secret found, supplied secret does not match
     B-->>X: HTTP 409 - Session already belongs to another device
 
     Note over S1,D: Original device reconnects after token expiry
 
-    S1->>B: POST /api/join (same roll_no + stored join_secret)
+    S1->>B: POST /api/join with same roll_no and stored join_secret
     B->>D: Verify join_secret
     D-->>B: Secret matches
     B-->>S1: Issue a new signed token
@@ -126,14 +126,14 @@ sequenceDiagram
     Note over S2,A: Lost-device recovery
 
     A->>B: POST /admin/participants/{id}/reset-secret
-    B->>D: Set participant join_secret = NULL
+    B->>D: Set participant join_secret to NULL
     D-->>B: Reset confirmed
 
-    S2->>B: POST /api/join (same roll_no, no secret)
+    S2->>B: POST /api/join with same roll_no and no secret
     B->>D: Check existing participant
-    D-->>B: join_secret is NULL - Re-enrollment permitted
+    D-->>B: join_secret is NULL, re-enrollment is permitted
     B->>D: Generate and save a new random join_secret
     D-->>B: Return new join_secret
-    B-->>S2: Issue new signed token + new join_secret
+    B-->>S2: Issue new signed token and new join_secret
     Note over S2: Store new join_secret in localStorage
 ```
