@@ -128,42 +128,60 @@ sequenceDiagram
     Note over S2: Store the new join_secret in localStorage
 ```
 
-**Security notes:**
-- Generate `join_secret` using a cryptographically secure random generator.
-- Store only a hash of `join_secret` in the database; compare hashes securely.
-- Do not log or expose the secret in API responses other than the one-time delivery to the student's device.
-- Protect the admin reset endpoint with admin authentication and authorization, and record each reset in an audit log.
-- Consider revoking existing participant tokens when the secret is reset, so a lost device cannot continue using an old session.
+sequenceDiagram
+    autonumber
 
-## 5. Key Design Notes
+    participant S1 as Original Student Device
+    participant X as Classmate / Attacker
+    participant S2 as Replacement Device
+    participant B as Backend
+    participant D as Database
+    participant A as Admin
 
--   **Single-replica deployment:** Azure Container Apps is configured
-    with a minimum of 0 and maximum of 1 replica. This keeps the initial
-    deployment simple, but capacity must be validated with realistic
-    load testing.
--   **Persistent source of truth:** Neon PostgreSQL stores durable
-    participant, answer, score, room, and session data. In-memory room
-    state is runtime state and must be reconciled with the database.
--   **Atomic answer handling:** The answer and score are committed in a
-    database transaction before the backend acknowledges success.
--   **Captured answer dictionary:** The handler retains a reference to
-    the question's answer dictionary before awaiting database work. This
-    prevents a late completion from writing into a newer question's
-    dictionary.
--   **Atomic room transitions:** A lock protects room membership and
-    state transitions. A failed database checkpoint triggers rollback so
-    the admin can retry.
--   **Leaderboard timing:** The leaderboard is built when a question
-    closes, using the player set captured for that close operation.
--   **Session recovery:** A random `join_secret` is used to reclaim an
-    existing roll-number session from the same device. An admin reset
-    supports recovery after device loss.
--   **Secret handling:** Production secrets must be supplied through
-    secure environment configuration. The application refuses to start
-    with default secrets.
--   **Network limits:** The application sets a 4 KB WebSocket
-    message-size limit and a 256 KB HTTP request-body limit. These
-    limits should be checked against actual payload requirements.
+    rect rgb(35, 55, 45)
+        Note over S1,D: First device registration
+
+        S1->>B: POST /api/join (room code, name, roll_no)
+        B->>D: Create participant and generate random join_secret
+        D-->>B: Return participant and join_secret
+        B-->>S1: Return signed token + join_secret
+        Note over S1: Store join_secret in localStorage
+    end
+
+    rect rgb(65, 40, 40)
+        Note over X,D: Unauthorized device attempts registration
+
+        X->>B: POST /api/join (same roll_no, no secret)
+        B->>D: Look up existing participant and join_secret
+        D-->>B: Existing secret found; supplied secret does not match
+        B-->>X: HTTP 409 - Session belongs to another device
+    end
+
+    rect rgb(35, 45, 65)
+        Note over S1,D: Original device reconnects after token expiry
+
+        S1->>B: POST /api/join (same roll_no + stored join_secret)
+        B->>D: Verify join_secret
+        D-->>B: Secret matches
+        B-->>S1: Issue a new signed token
+    end
+
+    rect rgb(65, 55, 30)
+        Note over S2,A: Lost-device recovery by admin
+
+        A->>B: POST /admin/participants/{id}/reset-secret
+        B->>D: Set participant join_secret = NULL
+        D-->>B: Reset confirmed
+
+        S2->>B: POST /api/join (same roll_no, no secret)
+        B->>D: Check existing participant
+        D-->>B: join_secret is NULL - Re-enrollment permitted
+        B->>D: Generate and save a new random join_secret
+        D-->>B: Return new join_secret
+        B-->>S2: Issue new signed token + new join_secret
+        Note over S2: Store new join_secret in localStorage
+    end
+
 
 ## 6. Deployment Flow
 
