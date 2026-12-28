@@ -115,6 +115,3 @@ The HTTP body-size check reads the `Content-Length` header; a request sent with 
 transfer-encoding and no declared length would bypass it. This is a low-risk gap for a REST
 API consisting only of small, fixed-shape JSON endpoints, but it is not a complete guarantee.
 
-## Version 2 ideas (not built)
-
-Service worker and IndexedDB offline queue, next-question prefetch, pause/skip/extend controls, answer batching if load tests show a need.
