@@ -1,0 +1,34 @@
+# Local testing only: docker compose up --build   then open http://localhost:8000
+# The database's port is bound to 127.0.0.1 only: nobody needs to reach raw Postgres from a
+# phone, and it runs with a throwaway local password that is visible in this public repo. The
+# APP's port is left open to the network on purpose, so you can still test from a phone on
+# the same Wi-Fi (http://<this-computer's-LAN-IP>:8000) the way the README describes — that
+# part is safe because the app has its own admin login and no secret is exposed by reaching
+# it. Use real secrets (see .env.example) for anything other than local testing.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: quiz
+      POSTGRES_PASSWORD: quiz
+      POSTGRES_DB: quiz
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quiz"]
+      interval: 3s
+      retries: 20
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgresql://quiz:quiz@db:5432/quiz
+      # Neither value below matches config.py's built-in defaults, so the app starts normally
+      # with no need for ALLOW_DEV_DEFAULTS. Still local-only secrets: never reuse them.
+      TOKEN_SECRET: local-only-secret-change-me-before-deploying
+      ADMIN_PASSWORD: local-only-admin-change-me
+    ports: ["8000:8000"]   # open to the LAN on purpose — see the note above
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  pgdata: {}

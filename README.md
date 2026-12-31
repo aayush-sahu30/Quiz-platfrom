@@ -62,14 +62,14 @@ while testing on a phone, on a network you trust, for that one session only.
 | Variable | Meaning |
 |---|---|
 | `DATABASE_URL` | Postgres connection string (Neon: use the pooled one) |
-| `TOKEN_SECRET` | Long random string used to sign tokens. **Required** — generate one with `openssl rand -hex 32`. |
-| `ADMIN_PASSWORD` | Admin login password. **Required** — pick a real one, not `admin`. |
-| `ALLOW_DEV_DEFAULTS` | Set to `1` **only** for quick local experiments with no real secrets set. Never set this in a real deployment: both built-in defaults are visible to anyone who reads this public repo. |
+| `TOKEN_SECRET` | Long random string used to sign tokens. **Required, at least 32 characters** — generate one with `openssl rand -hex 32`. |
+| `ADMIN_PASSWORD` | Admin login password. **Required, at least 16 characters.** |
+| `ALLOW_DEV_DEFAULTS` | Set to `1` **only** for quick local experiments with no real secrets set. Never set this in a real deployment. |
 
-The server deliberately **refuses to start** if `TOKEN_SECRET` or `ADMIN_PASSWORD` is missing
-or still equal to the public built-in default, unless `ALLOW_DEV_DEFAULTS=1` is set. This
-replaces an earlier version that silently fell back to `admin` with a warning in the logs —
-easy to miss, and a real way to accidentally deploy with full admin access open to anyone.
+The server deliberately **refuses to start** unless both secrets are present and long enough,
+unless `ALLOW_DEV_DEFAULTS=1` is set. An earlier version of this check only blocked two exact,
+well-known placeholder strings — an empty `TOKEN_SECRET` or a one-character `ADMIN_PASSWORD`
+would have been silently accepted, since neither equals the specific placeholder text.
 
 `docker-compose.yml` already sets real (if simple) local-only values for both, so
 `docker compose up --build` works with no extra setup.
@@ -115,3 +115,6 @@ The HTTP body-size check reads the `Content-Length` header; a request sent with 
 transfer-encoding and no declared length would bypass it. This is a low-risk gap for a REST
 API consisting only of small, fixed-shape JSON endpoints, but it is not a complete guarantee.
 
+## Version 2 ideas (not built)
+
+Service worker and IndexedDB offline queue, next-question prefetch, pause/skip/extend controls, answer batching if load tests show a need.
